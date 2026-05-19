@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Workflow AI – Summarize</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="card">
+    <h1>Summarize with Workflow AI</h1>
+    <p>Enter a topic and get a streamed AI summary powered by a durable workflow.</p>
+
+    <form id="form">
+      <input
+        id="topic"
+        type="text"
+        placeholder="e.g. the history of the internet"
+        autocomplete="off"
+        required
+      />
+      <button type="submit" id="btn">Summarize</button>
+    </form>
+
+    <div id="output" class="output" hidden>
+      <div id="response"></div>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById('form');
+    const input = document.getElementById('topic');
+    const btn = document.getElementById('btn');
+    const output = document.getElementById('output');
+    const response = document.getElementById('response');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const topic = input.value.trim();
+      if (!topic) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Generating…';
+      response.textContent = '';
+      output.hidden = false;
+
+      try {
+        const res = await fetch('/api/summarize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic }),
+        });
+
+        if (!res.ok) {
+          response.textContent = `Error: ${res.status} ${res.statusText}`;
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            if (!line) continue;
+            // AI SDK data stream protocol: text chunks are `0:"content"`
+            if (line.startsWith('0:')) {
+              try {
+                const text = JSON.parse(line.slice(2));
+                response.textContent += text;
+              } catch {}
+            }
+          }
+        }
+      } catch (err) {
+        response.textContent = `Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Summarize';
+      }
+    });
+  </script>
+</body>
+</html>

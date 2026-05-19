@@ -1,0 +1,21 @@
+{
+  "name": "nitro-starter",
+  "type": "module",
+  "scripts": {
+    "build": "nitro build",
+    "dev": "nitro dev",
+    "preview": "nitro preview"
+  },
+  "imports": {
+    "#*": "./*"
+  },
+  "devDependencies": {
+    "nitro": "latest"
+  },
+  "dependencies": {
+    "@workflow/ai": "^4.1.2",
+    "ai": "^6.0.184",
+    "workflow": "https://workflow-tarballs-b67l80vjo.labs.vercel.dev/workflow.tgz",
+    "zod": "^4.4.3"
+  }
+}
